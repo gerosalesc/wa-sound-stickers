@@ -16,11 +16,20 @@ on:
           - patch
           - minor
           - major
-      publish_cws:
-        description: 'Modo de publicación en Chrome Web Store (requiere secretos CWS)'
+      publish_edge:
+        description: 'Modo de publicación en Microsoft Edge Add-ons (requiere secretos EDGE_*)'
         required: true
         type: choice
         default: 'publish'
+        options:
+          - publish
+          - upload_only
+          - skip
+      publish_cws:
+        description: 'Modo de publicación en Chrome Web Store (opcional, requiere secretos CWS)'
+        required: true
+        type: choice
+        default: 'skip'
         options:
           - publish
           - upload_only
@@ -114,6 +123,57 @@ jobs:
           files: |
             ${{ steps.meta.outputs.zip_path }}
             ${{ steps.meta.outputs.sha_path }}
+
+      - name: Publish to Microsoft Edge Add-ons (if secrets configured)
+        env:
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          ZIP_PATH: ${{ steps.meta.outputs.zip_path }}
+          PUBLISH_MODE: ${{ inputs.publish_edge || 'publish' }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if [ "$PUBLISH_MODE" = "skip" ]; then
+            {
+              echo "### Microsoft Edge Add-ons Upload Skipped"
+              echo "Manual dispatch requested \`publish_edge=skip\`. GitHub Release \`$RELEASE_TAG\` was created with \`$ZIP_PATH\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          MISSING=()
+          [ -z "$EDGE_PRODUCT_ID" ] && MISSING+=("EDGE_PRODUCT_ID")
+          [ -z "$EDGE_CLIENT_ID" ] && MISSING+=("EDGE_CLIENT_ID")
+          [ -z "$EDGE_API_KEY" ] && MISSING+=("EDGE_API_KEY")
+
+          if [ "${#MISSING[@]}" -eq 0 ]; then
+            if [ "$PUBLISH_MODE" = "upload_only" ]; then
+              node scripts/publish-edge.mjs --source "$ZIP_PATH" --upload-only
+              ACTION_LABEL="Uploaded draft (not submitted for certification)"
+            else
+              node scripts/publish-edge.mjs --source "$ZIP_PATH" --notes "Release ${RELEASE_TAG} — automated submission via GitHub Actions."
+              ACTION_LABEL="Uploaded and submitted for Edge Add-ons certification"
+            fi
+            {
+              echo "### Microsoft Edge Add-ons API v1.1 Sync Succeeded"
+              echo "- Release: \`$RELEASE_TAG\`"
+              echo "- Action: ${ACTION_LABEL}"
+              echo "- Package: \`$ZIP_PATH\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Microsoft Edge Add-ons Upload Skipped (Manual First Release or Missing Secrets)"
+              echo "GitHub Release \`$RELEASE_TAG\` was published with [\`$ZIP_PATH\`](https://github.com/${REPO_SLUG}/releases/tag/${RELEASE_TAG})."
+              echo ""
+              echo "Missing repository secrets:"
+              for s in "${MISSING[@]}"; do
+                echo "- \`$s\`"
+              done
+              echo ""
+              echo "For the **first release** (\$0 / free), upload \`$ZIP_PATH\` manually once in Microsoft Partner Center to obtain \`EDGE_PRODUCT_ID\`, then add the 3 \`EDGE_*\` secrets (see [\`store/EDGE_ADDONS_LISTING.md\`](https://github.com/${REPO_SLUG}/blob/main/store/EDGE_ADDONS_LISTING.md))."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Publish to Chrome Web Store (if secrets configured)
         env:

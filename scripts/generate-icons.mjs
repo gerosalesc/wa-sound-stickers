@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ICONS_DIR = join(__dirname, '..', 'src', 'icons');
+const STORE_ASSETS_DIR = join(__dirname, '..', 'store', 'assets');
 const SIZES = [16, 32, 48, 128];
 
 const CRC_TABLE = new Uint32Array(256);
@@ -177,3 +178,9 @@ for (const size of SIZES) {
   writeFileSync(outPath, png);
   console.log(`Generated ${outPath} (${png.length} bytes)`);
 }
+
+mkdirSync(STORE_ASSETS_DIR, { recursive: true });
+const edgeLogoPng = renderIcon(300);
+const edgeLogoPath = join(STORE_ASSETS_DIR, 'edge-logo-300.png');
+writeFileSync(edgeLogoPath, edgeLogoPng);
+console.log(`Generated ${edgeLogoPath} (${edgeLogoPng.length} bytes)`);

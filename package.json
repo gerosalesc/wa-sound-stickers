@@ -17,6 +17,7 @@
     "release:patch": "node scripts/release.mjs patch",
     "release:minor": "node scripts/release.mjs minor",
     "release:major": "node scripts/release.mjs major",
+    "publish:edge": "node scripts/publish-edge.mjs",
     "playground": "npm run build && node scripts/playground-server.mjs",
     "version": "node scripts/sync-manifest-version.mjs && git add src/manifest.json"
   },

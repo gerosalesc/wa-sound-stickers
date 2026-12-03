@@ -19,6 +19,7 @@ npm test                # Ejecuta pruebas unitarias (Vitest)
 npm run package         # Compila dist/, empaqueta release/*.zip y valida CWS
 npm run check           # Ejecuta typecheck + test + package
 npm run release:check   # Dry-run completo del release actual sin tocar git
+npm run publish:edge    # Sube/publica manualmente en Microsoft Edge Add-ons (API v1.1)
 ```
 
 ### Cargar en Chrome ahora mismo (Modo desarrollador)
@@ -28,12 +29,13 @@ npm run release:check   # Dry-run completo del release actual sin tocar git
 4. Abre [https://web.whatsapp.com](https://web.whatsapp.com), abre el panel de **Stickers** y pulsa **Sonido** junto a **+ Crear** (o presiona `Alt+S`).
 
 ## Ciclo de CI y Release automatizado
-- **CI (`.github/workflows/ci.yml`):** en cada `push` a `main`, `pull_request` o disparo manual (`workflow_dispatch`), ejecuta `typecheck`, `test`, `package` (con validación estricta CWS sobre `dist/` y el `.zip`) y guarda el `.zip` + `.sha256` como artefactos.
+- **CI (`.github/workflows/ci.yml`):** en cada `push` a `main`, `pull_request` o disparo manual (`workflow_dispatch`), ejecuta `typecheck`, `test`, `package` (con validación estricta de bundle/MV3 sobre `dist/` y el `.zip`) y guarda el `.zip` + `.sha256` como artefactos.
 - **Release (`.github/workflows/release.yml`):**
-  - Se dispara automáticamente al publicar un tag `v*.*.*`, o manualmente desde la pestaña **Actions → Release Extension → Run workflow** (eligiendo `bump: patch | minor | major | none` y `publish_cws: publish | upload_only | skip`).
+  - Se dispara automáticamente al publicar un tag `v*.*.*`, o manualmente desde la pestaña **Actions → Release Extension → Run workflow** (eligiendo `bump: patch | minor | major | none`, `publish_edge: publish | upload_only | skip` y `publish_cws: skip | publish | upload_only`).
   - Valida coincidencia entre `package.json`, `src/manifest.json` y el tag.
   - Publica el **GitHub Release** con `release/wa-sound-stickers-v<version>.zip` y su archivo `.sha256`.
-  - Si están configurados los 5 secretos de Chrome Web Store API v2 (`CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN`), sube y publica automáticamente la nueva versión mediante `chrome-webstore-upload-cli@4.0.2`.
+  - **Microsoft Edge Add-ons (\$0 / Gratis — objetivo principal):** si están configurados los 3 secretos `EDGE_PRODUCT_ID`, `EDGE_CLIENT_ID` y `EDGE_API_KEY`, [publish-edge.mjs](scripts/publish-edge.mjs) sube el `.zip` y lo envía automáticamente a certificación mediante la **Edge Publish API v1.1**.
+  - **Chrome Web Store (opcional):** si en algún momento agregas los 5 secretos (`CHROME_EXTENSION_ID`, `CHROME_PUBLISHER_ID`, `CHROME_CLIENT_ID`, `CHROME_CLIENT_SECRET`, `CHROME_REFRESH_TOKEN`), también puede publicar en Chrome Web Store vía `chrome-webstore-upload-cli@4.0.2`.
 
 ### Publicar una nueva versión desde local
 ```bash
@@ -41,4 +43,4 @@ npm run release:patch   # Pre-check, bump en package.json + src/manifest.json, t
 git push origin main --follow-tags
 ```
 
-Consulta [CHROME_WEB_STORE_LISTING.md](store/CHROME_WEB_STORE_LISTING.md) y [PRIVACY_POLICY.md](store/PRIVACY_POLICY.md) para los textos, justificaciones de permisos y pasos de publicación en Chrome Web Store.
+Consulta [EDGE_ADDONS_LISTING.md](store/EDGE_ADDONS_LISTING.md), [CHROME_WEB_STORE_LISTING.md](store/CHROME_WEB_STORE_LISTING.md) y [PRIVACY_POLICY.md](store/PRIVACY_POLICY.md) para los textos, logo `300×300`, justificaciones de permisos y pasos de publicación.
