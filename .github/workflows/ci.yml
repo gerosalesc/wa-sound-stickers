@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build, package, and validate CWS bundle
+        run: npm run package
+
+      - name: Summarize build artifact
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          ZIP_PATH="release/wa-sound-stickers-v${PKG_VERSION}.zip"
+          ZIP_BYTES=$(wc -c < "$ZIP_PATH")
+          SHA_VAL=$(cat "${ZIP_PATH}.sha256")
+          {
+            echo "### CI Verification Passed (v${PKG_VERSION})"
+            echo "- Package: \`${ZIP_PATH}\` (${ZIP_BYTES} bytes)"
+            echo "- SHA-256: \`${SHA_VAL}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload packaged extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wa-sound-stickers-dist
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            release/wa-sound-stickers-v*.zip
+            release/wa-sound-stickers-v*.zip.sha256

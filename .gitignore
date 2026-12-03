@@ -1,0 +1,6 @@
+node_modules/
+dist/
+playground-dist/
+release/
+*.log
+.DS_Store

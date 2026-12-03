@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stickers con Sonido Studio</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="hdr">
+      <div class="brand">
+        <img src="icons/icon-32.png" alt="" width="24" height="24" />
+        <div>
+          <h1>Sound Stickers Studio</h1>
+          <p class="sub">Colección 512×512 con sonido</p>
+        </div>
+      </div>
+      <button id="open-wa" class="btn btn-primary" type="button">Abrir WhatsApp Web</button>
+    </header>
+
+    <div class="toolbar">
+      <input id="search" class="input" type="search" placeholder="Buscar sticker..." />
+      <button id="export-btn" class="btn" type="button" title="Exportar JSON">⬇</button>
+      <button id="import-btn" class="btn" type="button" title="Importar JSON">⬆</button>
+      <input id="import-input" type="file" accept="application/json" hidden />
+    </div>
+
+    <main id="grid" class="grid"></main>
+
+    <footer id="status" class="status">Abre WhatsApp Web y pulsa "Sonido" junto a "+ Crear" en Stickers (o Alt+S).</footer>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WhatsApp Web Sandbox — Sound Stickers Studio</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #0b141a;
+        color: #e9edef;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      .sandbox-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 16px;
+        background: #182229;
+        border-bottom: 1px solid #2a3942;
+        font-size: 12.5px;
+      }
+      .sandbox-banner strong {
+        color: #25d366;
+      }
+      .wa-shell {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 280px 1fr;
+      }
+      .sidebar {
+        background: #111b21;
+        border-right: 1px solid #2a3942;
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar-hdr {
+        padding: 14px 16px;
+        background: #202c33;
+        font-weight: 700;
+        font-size: 14px;
+        border-bottom: 1px solid #2a3942;
+      }
+      .chat-item {
+        padding: 12px 16px;
+        background: #2a3942;
+        border-bottom: 1px solid #222e35;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #00a884, #005c4b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      .chat-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .chat-name {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .chat-sub {
+        font-size: 12px;
+        color: #8696a0;
+      }
+      #main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        background: #0b141a;
+      }
+      .main-hdr {
+        padding: 10px 16px;
+        background: #202c33;
+        border-bottom: 1px solid #2a3942;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+        background-size: 20px 20px;
+      }
+      .msg {
+        max-width: 360px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .msg-in {
+        align-self: flex-start;
+        background: #202c33;
+      }
+      .msg-out {
+        align-self: flex-end;
+        background: #005c4b;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .sticker-preview {
+        width: 220px;
+        height: 220px;
+        border-radius: 10px;
+        background: #0b141a;
+        object-fit: contain;
+        display: block;
+      }
+      .video-preview {
+        width: 240px;
+        height: 240px;
+        border-radius: 10px;
+        background: #000000;
+      }
+      .sound-btn {
+        border: none;
+        border-radius: 8px;
+        padding: 7px 10px;
+        background: #00a884;
+        color: #111b21;
+        font-weight: 700;
+        font-size: 12px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .sound-btn:hover {
+        background: #06cf9c;
+      }
+      .inspect-badge {
+        font-size: 11px;
+        color: #d1f4cc;
+        background: rgba(11, 20, 26, 0.45);
+        padding: 4px 8px;
+        border-radius: 6px;
+      }
+      footer {
+        padding: 10px 16px;
+        background: #202c33;
+        border-top: 1px solid #2a3942;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .composer {
+        flex: 1;
+        min-height: 38px;
+        max-height: 90px;
+        overflow-y: auto;
+        padding: 9px 14px;
+        border-radius: 10px;
+        background: #2a3942;
+        color: #e9edef;
+        font-size: 13.5px;
+        outline: none;
+      }
+      .composer:empty::before {
+        content: attr(data-placeholder);
+        color: #8696a0;
+      }
+      @media (max-width: 760px) {
+        .wa-shell {
+          grid-template-columns: 1fr;
+        }
+        .sidebar {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sandbox-banner">
+      <div>
+        <strong>Sandbox Local de WhatsApp Web</strong> — Ejecutando el bundle real
+        <code>dist/content.js</code> + <code>dist/main-bridge.js</code>
+      </div>
+      <div>Pulsa <strong>🔊 Stickers</strong> (o <code>Alt+S</code>) para abrir el estudio</div>
+    </div>
+
+    <div class="wa-shell">
+      <aside class="sidebar">
+        <div class="sidebar-hdr">Chats (Simulador)</div>
+        <div class="chat-item">
+          <div class="avatar">AB</div>
+          <div class="chat-meta">
+            <div class="chat-name">Chat de Prueba (Yo)</div>
+            <div class="chat-sub">Listo para recibir stickers con sonido</div>
+          </div>
+        </div>
+      </aside>
+
+      <main id="main">
+        <div class="main-hdr">
+          <div class="chat-meta">
+            <div class="chat-name">Chat de Prueba (Yo)</div>
+            <div class="chat-sub">En línea · Modo inspección WebP + Audio</div>
+          </div>
+        </div>
+
+        <div class="messages" id="messages">
+          <div class="msg msg-in">
+            Bienvenido al sandbox de prueba. Abre <strong>🔊 Stickers</strong> abajo a la derecha
+            para crear tu sticker animado con sonido o enviar uno desde <strong>Mi Colección</strong>.
+          </div>
+        </div>
+
+        <footer>
+          <div
+            class="composer"
+            contenteditable="true"
+            role="textbox"
+            data-tab="10"
+            data-placeholder="Escribe un mensaje o envía un sticker desde el panel..."
+          ></div>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      (function () {
+        const mainEl = document.getElementById('main');
+        const messagesEl = document.getElementById('messages');
+
+        function formatKb(bytes) {
+          return (bytes / 1024).toFixed(1) + ' KB';
+        }
+
+        function renderDroppedFiles(fileList) {
+          const files = Array.from(fileList || []);
+          if (files.length === 0) return;
+
+          const webpFile = files.find((f) => f.type === 'image/webp' || f.name.endsWith('.webp'));
+          const audioFile = files.find(
+            (f) => f.type.startsWith('audio/') || /\.(ogg|webm|wav|mp3|m4a)$/i.test(f.name),
+          );
+          const videoFile = files.find((f) => f.type.startsWith('video/'));
+
+          const bubble = document.createElement('div');
+          bubble.className = 'msg msg-out';
+
+          if (webpFile) {
+            const img = document.createElement('img');
+            img.className = 'sticker-preview';
+            img.src = URL.createObjectURL(webpFile);
+            img.alt = webpFile.name;
+
+            const info = document.createElement('div');
+            info.className = 'inspect-badge';
+            info.textContent = `${webpFile.name} · ${formatKb(webpFile.size)} · ${webpFile.type || 'image/webp'}`;
+            img.addEventListener('load', () => {
+              info.textContent = `${webpFile.name} · ${img.naturalWidth}×${img.naturalHeight} · ${formatKb(webpFile.size)}`;
+            });
+            bubble.append(img, info);
+
+            if (audioFile) {
+              const audioUrl = URL.createObjectURL(audioFile);
+              const audioEl = document.createElement('audio');
+              audioEl.src = audioUrl;
+              audioEl.controls = true;
+              audioEl.style.width = '220px';
+              audioEl.style.height = '32px';
+
+              const playBtn = document.createElement('button');
+              playBtn.type = 'button';
+              playBtn.className = 'sound-btn';
+              playBtn.textContent = '🔊 Reproducir sticker con sonido';
+              playBtn.addEventListener('click', () => {
+                audioEl.currentTime = 0;
+                void audioEl.play();
+              });
+
+              const audioBadge = document.createElement('div');
+              audioBadge.className = 'inspect-badge';
+              audioBadge.textContent = `Audio: ${audioFile.name} · ${formatKb(audioFile.size)} · ${audioFile.type}`;
+
+              bubble.append(playBtn, audioEl, audioBadge);
+            }
+          } else if (videoFile) {
+            const video = document.createElement('video');
+            video.className = 'video-preview';
+            video.src = URL.createObjectURL(videoFile);
+            video.controls = true;
+            video.loop = true;
+            video.playsInline = true;
+            const info = document.createElement('div');
+            info.className = 'inspect-badge';
+            info.textContent = `${videoFile.name} · ${formatKb(videoFile.size)} · ${videoFile.type}`;
+            bubble.append(video, info);
+          } else if (audioFile) {
+            const audio = document.createElement('audio');
+            audio.src = URL.createObjectURL(audioFile);
+            audio.controls = true;
+            const info = document.createElement('div');
+            info.className = 'inspect-badge';
+            info.textContent = `${audioFile.name} · ${formatKb(audioFile.size)} · ${audioFile.type}`;
+            bubble.append(audio, info);
+          }
+
+          messagesEl.appendChild(bubble);
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        }
+
+        mainEl.addEventListener('drop', (e) => {
+          const dt = e.dataTransfer;
+          if (dt && dt.files && dt.files.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            renderDroppedFiles(dt.files);
+          }
+        });
+
+        mainEl.addEventListener('paste', (e) => {
+          const dt = e.clipboardData;
+          if (dt && dt.files && dt.files.length > 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            renderDroppedFiles(dt.files);
+          }
+        });
+      })();
+    </script>
+    <script src="/playground-polyfill.js"></script>
+    <script src="/dist/main-bridge.js"></script>
+    <script src="/dist/content.js"></script>
+  </body>
+</html>

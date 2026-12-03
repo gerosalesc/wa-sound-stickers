@@ -1,0 +1,31 @@
+{
+  "name": "wa-sound-stickers",
+  "version": "0.1.0",
+  "description": "Chrome MV3 extension to create animated 512x512 stickers with sound and manage your collection from WhatsApp Web.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate:cws": "node scripts/validate-cws.mjs",
+    "package": "npm run build && node scripts/package-extension.mjs && npm run validate:cws",
+    "check": "npm run typecheck && npm test && npm run package",
+    "release:check": "node scripts/release.mjs --dry-run",
+    "release:patch": "node scripts/release.mjs patch",
+    "release:minor": "node scripts/release.mjs minor",
+    "release:major": "node scripts/release.mjs major",
+    "playground": "npm run build && node scripts/playground-server.mjs",
+    "version": "node scripts/sync-manifest-version.mjs && git add src/manifest.json"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.1.1",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "fflate": "^0.8.2",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}

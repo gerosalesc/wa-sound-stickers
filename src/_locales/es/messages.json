@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "Stickers con Sonido para WhatsApp Web",
+    "description": "Extension name shown in Chrome Web Store and toolbar"
+  },
+  "extDescription": {
+    "message": "Crea stickers animados 512x512 con sonido desde videos o imágenes y guárdalos en tu colección dentro de WhatsApp Web.",
+    "description": "Extension summary under 132 characters for Chrome Web Store"
+  },
+  "extActionTitle": {
+    "message": "Stickers con Sonido Studio",
+    "description": "Tooltip for the browser toolbar icon"
+  }
+}

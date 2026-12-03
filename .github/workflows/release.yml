@@ -1,0 +1,171 @@
+name: Release Extension
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Incremento de versión antes de liberar (usa "none" para liberar la versión actual)'
+        required: true
+        type: choice
+        default: 'none'
+        options:
+          - none
+          - patch
+          - minor
+          - major
+      publish_cws:
+        description: 'Modo de publicación en Chrome Web Store (requiere secretos CWS)'
+        required: true
+        type: choice
+        default: 'publish'
+        options:
+          - publish
+          - upload_only
+          - skip
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Bump version on manual dispatch (optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.bump != 'none'
+        run: |
+          if [ "${{ github.ref }}" != "refs/heads/main" ]; then
+            echo "Manual version bump must be dispatched from branch 'main' (got ${{ github.ref }})."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npm run typecheck
+          npm test
+          npm version "${{ inputs.bump }}" -m "chore(release): v%s"
+          git push origin HEAD:main --follow-tags
+
+      - name: Resolve version and validate tag
+        id: meta
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MANIFEST_VERSION=$(node -p "require('./src/manifest.json').version")
+          if [ "$PKG_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "package.json ($PKG_VERSION) and src/manifest.json ($MANIFEST_VERSION) mismatch"
+            exit 1
+          fi
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG_VERSION="${GITHUB_REF#refs/tags/v}"
+            if [ "$TAG_VERSION" != "$PKG_VERSION" ]; then
+              echo "Tag v$TAG_VERSION does not match package.json version $PKG_VERSION"
+              exit 1
+            fi
+          fi
+          echo "version=$PKG_VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v${PKG_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "zip_path=release/wa-sound-stickers-v${PKG_VERSION}.zip" >> "$GITHUB_OUTPUT"
+          echo "sha_path=release/wa-sound-stickers-v${PKG_VERSION}.zip.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Run typecheck and unit tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Build, package, and validate Chrome Web Store package
+        run: npm run package
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wa-sound-stickers-${{ steps.meta.outputs.tag }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            ${{ steps.meta.outputs.zip_path }}
+            ${{ steps.meta.outputs.sha_path }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Sound Stickers Studio ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            ${{ steps.meta.outputs.zip_path }}
+            ${{ steps.meta.outputs.sha_path }}
+
+      - name: Publish to Chrome Web Store (if secrets configured)
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          ZIP_PATH: ${{ steps.meta.outputs.zip_path }}
+          PUBLISH_MODE: ${{ inputs.publish_cws || 'publish' }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if [ "$PUBLISH_MODE" = "skip" ]; then
+            {
+              echo "### Chrome Web Store Upload Skipped"
+              echo "Manual dispatch requested \`publish_cws=skip\`. GitHub Release \`$RELEASE_TAG\` was created with \`$ZIP_PATH\`."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          MISSING=()
+          [ -z "$EXTENSION_ID" ] && MISSING+=("CHROME_EXTENSION_ID")
+          [ -z "$PUBLISHER_ID" ] && MISSING+=("CHROME_PUBLISHER_ID")
+          [ -z "$CLIENT_ID" ] && MISSING+=("CHROME_CLIENT_ID")
+          [ -z "$CLIENT_SECRET" ] && MISSING+=("CHROME_CLIENT_SECRET")
+          [ -z "$REFRESH_TOKEN" ] && MISSING+=("CHROME_REFRESH_TOKEN")
+
+          if [ "${#MISSING[@]}" -eq 0 ]; then
+            if [ "$PUBLISH_MODE" = "upload_only" ]; then
+              npx --yes chrome-webstore-upload-cli@4.0.2 upload --source "$ZIP_PATH"
+              ACTION_LABEL="Uploaded draft (not submitted for review)"
+            else
+              npx --yes chrome-webstore-upload-cli@4.0.2 --source "$ZIP_PATH"
+              ACTION_LABEL="Uploaded and submitted for publish"
+            fi
+            {
+              echo "### Chrome Web Store API v2 Sync Succeeded"
+              echo "- Release: \`$RELEASE_TAG\`"
+              echo "- Action: ${ACTION_LABEL}"
+              echo "- Package: \`$ZIP_PATH\`"
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "### Chrome Web Store Upload Skipped (Manual First Release or Missing Secrets)"
+              echo "GitHub Release \`$RELEASE_TAG\` was published with [\`$ZIP_PATH\`](https://github.com/${REPO_SLUG}/releases/tag/${RELEASE_TAG})."
+              echo ""
+              echo "Missing repository secrets:"
+              for s in "${MISSING[@]}"; do
+                echo "- \`$s\`"
+              done
+              echo ""
+              echo "For the **first release**, upload \`$ZIP_PATH\` manually once in the Chrome Web Store Developer Console to obtain your \`CHROME_EXTENSION_ID\`, then configure all 5 secrets for automatic API v2 publishing on future releases."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
